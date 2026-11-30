@@ -1,7 +1,7 @@
 import Foundation
 
 public enum AppText: String, CaseIterable, Sendable {
-    case appTooltip, shortcutSummary, enableSwitching, setupMenu, launchAtLogin, quit
+    case shortcutSummary, enableSwitching, setupMenu, launchAtLogin, quit
     case permissionRequired, switchingPaused, switchingEnabled, preparingShortcuts
     case loginFailureTitle, loginFailureDetail, ok
     case setupTitle, setupInstructions, permissionOpen, permissionReview, setupFootnote, windowIcon

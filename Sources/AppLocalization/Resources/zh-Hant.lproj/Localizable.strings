@@ -1,4 +1,3 @@
-"appTooltip" = "InApp Alt Tab — 在目前的 App 中切換視窗";
 "shortcutSummary" = "⌥ Tab：下一個  /  ⌥ ⇧ Tab：上一個";
 "enableSwitching" = "啟用視窗切換";
 "setupMenu" = "使用說明與權限設定…";

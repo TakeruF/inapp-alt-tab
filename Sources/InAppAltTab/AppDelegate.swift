@@ -49,7 +49,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func createStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.on.rectangle", accessibilityDescription: "InApp Alt Tab")
-        item.button?.toolTip = L10n.text(.appTooltip)
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
