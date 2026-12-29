@@ -43,3 +43,35 @@ func errorAndDiagnosticFormattingPreservesDetails(language: String) {
     let traditional = Localizer(preferredLanguages: ["zh-TW"]).text(.setupTitle)
     #expect(simplified != traditional)
 }
+
+@Test(arguments: Localizer.supportedLanguages)
+func permissionGuidanceMatchesTheRunningSystem(language: String) {
+    let cases: [(Int, Int, AppText)] = [
+        (13, 0, .accessibilityPane), (26, 6, .accessibilityPane),
+        (27, 0, .deviceControlPane), (27, 1, .deviceControlPane), (27, 2, .deviceControlPane),
+        (27, 3, .protectionOverridePane), (27, 4, .protectionOverridePane), (28, 0, .protectionOverridePane)
+    ]
+    for (major, minor, pane) in cases {
+        let version = OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 1)
+        let strings = Localizer(preferredLanguages: [language], systemVersion: version)
+        let name = strings.text(pane)
+        for key in [AppText.permissionRequired, .permissionOpen, .permissionReview, .setupFootnote,
+                    .diagnosticPermissionMissing] {
+            #expect(strings.text(key).contains(name))
+            #expect(!strings.text(key).contains("%@"))
+        }
+        #expect(strings.text(.setupFootnote).contains("InApp Alt Tab"))
+        if pane == .protectionOverridePane {
+            #expect(strings.text(.switchingEnabled) == strings.text(.scopedSwitchingEnabled))
+            #expect(strings.text(.diagnosticPermissionGranted) == strings.text(.scopedPermissionDetected))
+            if language == "ja" {
+                #expect(strings.text(.setupFootnote).contains("システムとアプリの保護の上書き"))
+                #expect(strings.text(.setupFootnote).contains("アプリを選択"))
+            }
+        } else {
+            #expect(strings.text(.diagnosticPermissionGranted).contains(name))
+            #expect(strings.text(.switchingEnabled) != strings.text(.scopedSwitchingEnabled))
+            #expect(!strings.text(.setupFootnote).contains("アプリを選択"))
+        }
+    }
+}

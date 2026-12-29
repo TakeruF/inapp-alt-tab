@@ -28,23 +28,36 @@ staging_dir="$(mktemp -d "$output_dir/.build-app.XXXXXX")"
 trap 'rm -rf "$staging_dir"' EXIT
 app="$staging_dir/InApp Alt Tab.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+sparkle="$(bash scripts/fetch-sparkle.sh)"
+update_flags=(-Xswiftc -DINAPP_SPARKLE -Xswiftc "-F$sparkle" -Xlinker "-F$sparkle"
+              -Xlinker -rpath -Xlinker '@executable_path/../Frameworks')
 if "$universal"; then
     binaries=()
     for arch in arm64 x86_64; do
         build_args=(-c release --triple "$arch-apple-macosx13.0" --scratch-path ".build/universal/$arch")
-        swift build "${build_args[@]}"
+        swift build "${build_args[@]}" "${update_flags[@]}"
         binary_dir="$(swift build "${build_args[@]}" --show-bin-path)"
         binaries+=("$binary_dir/InAppAltTab")
     done
     lipo -create "${binaries[@]}" -output "$app/Contents/MacOS/InAppAltTab"
 else
-    swift build -c release
+    swift build -c release "${update_flags[@]}"
     binary_dir="$(swift build -c release --show-bin-path)"
     cp "$binary_dir/InAppAltTab" "$app/Contents/MacOS/InAppAltTab"
 fi
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp LICENSE "$app/Contents/Resources/LICENSE"
-cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+cp "$sparkle/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE.txt"
+framework="$app/Contents/Frameworks/Sparkle.framework"
+ditto "$sparkle/Sparkle.framework" "$framework"
+flags=(--force --sign "$signing_identity" --preserve-metadata=entitlements)
+if [[ "$signing_identity" != "-" ]]; then flags+=(--options runtime --timestamp); fi
+for helper in "$framework"/Versions/B/XPCServices/*.xpc "$framework/Versions/B/Autoupdate" \
+              "$framework/Versions/B/Updater.app" "$framework"; do
+    codesign "${flags[@]}" "$helper"
+done
+bash scripts/build-icon.sh "$app/Contents/Resources" "$staging_dir/Documents"
+cp Resources/Icon/SwitchTemplate*.png "$app/Contents/Resources/"
 ditto "$binary_dir/InAppAltTab_AppLocalization.bundle" "$app/Contents/Resources/InAppAltTab_AppLocalization.bundle"
 for localization in Resources/*.lproj; do
     ditto "$localization" "$app/Contents/Resources/$(basename "$localization")"
@@ -61,7 +74,8 @@ else
         exit 1
     fi
 fi
-codesign --verify --strict "$app"
+codesign --verify --deep --strict "$app"
+otool -L "$app/Contents/MacOS/InAppAltTab" | grep -F '@rpath/Sparkle.framework/' >/dev/null
 rm -rf "$output_dir/InApp Alt Tab.app"
 mv "$app" "$output_dir/InApp Alt Tab.app"
 app="$output_dir/InApp Alt Tab.app"

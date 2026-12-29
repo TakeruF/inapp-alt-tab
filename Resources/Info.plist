@@ -7,14 +7,24 @@
     <key>CFBundleDisplayName</key><string>InApp Alt Tab</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
-    <key>CFBundleShortVersionString</key><string>1.2.1</string>
-    <key>CFBundleVersion</key><string>6</string>
+    <key>CFBundleIconName</key><string>AppIcon</string>
+    <key>CFBundleShortVersionString</key><string>1.3.0</string>
+    <key>CFBundleVersion</key><string>7</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array>
         <string>en</string><string>ja</string><string>zh-Hans</string><string>zh-Hant</string><string>ko</string>
     </array>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSUIElement</key><true/>
+    <key>SUFeedURL</key><string>https://github.com/TakeruF/inapp-alt-tab/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>FWs/eaR7RjGKolG0xWjyn2Fe55rjym7DCDfbeBVco80=</string>
+    <key>SURequireSignedFeed</key><true/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
+    <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUScheduledCheckInterval</key><integer>86400</integer>
+    <key>SUAutomaticallyUpdate</key><false/>
+    <key>SUAllowsAutomaticUpdates</key><false/>
+    <key>SUEnableSystemProfiling</key><false/>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSAccessibilityUsageDescription</key><string>Switch windows of the frontmost app with Option + Tab.</string>
 </dict></plist>

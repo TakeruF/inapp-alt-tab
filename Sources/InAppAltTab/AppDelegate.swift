@@ -4,6 +4,9 @@ import ServiceManagement
 import AppLocalization
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    #if INAPP_SPARKLE
+    private let updates = AppUpdates()
+    #endif
     private let switcher = WindowSwitcher()
     private let shortcuts = GlobalShortcuts()
     private var statusItem: NSStatusItem?
@@ -20,6 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.switcher.reset() } }
+        #if INAPP_SPARKLE
+        updates.start()
+        #endif
         createStatusItem()
         refreshPermission()
         permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
@@ -48,8 +54,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func createStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "rectangle.on.rectangle", accessibilityDescription: "InApp Alt Tab")
+        let image = NSImage(named: "SwitchTemplate")
+        image?.isTemplate = true
+        item.button?.image = image
+        item.button?.setAccessibilityLabel("InApp Alt Tab")
         let menu = NSMenu()
+        menu.autoenablesItems = false
         menu.delegate = self
         item.menu = menu
         statusItem = item
@@ -70,6 +80,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let login = addItem(L10n.text(.launchAtLogin), action: #selector(toggleLaunchAtLogin), to: menu)
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(.separator())
+        #if INAPP_SPARKLE
+        updates.addItems(to: menu)
+        menu.addItem(.separator())
+        #endif
         addItem(L10n.text(.quit), action: #selector(quit), to: menu)
     }
 

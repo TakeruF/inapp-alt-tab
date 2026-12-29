@@ -12,6 +12,7 @@ let package = Package(
         .executableTarget(name: "InAppAltTab", dependencies: ["WindowCycle", "AppLocalization"],
                           swiftSettings: [.defaultIsolation(MainActor.self),
                                           .enableUpcomingFeature("NonisolatedNonsendingByDefault")]),
+        .testTarget(name: "AppIconTests", dependencies: ["InAppAltTab"]),
         .testTarget(name: "WindowCycleTests", dependencies: ["WindowCycle"]),
         .testTarget(name: "AppLocalizationTests", dependencies: ["AppLocalization"])
     ]
