@@ -104,7 +104,8 @@ PY
         spctl --assess --type execute --verbose=2 "$app"
         # Package only after stapling, so the downloadable app carries its ticket.
         ditto -c -k --keepParent "$app" "$zip"
-        (cd "$release_dir" && shasum -a 256 "$(basename "$zip")" > SHA256SUMS.txt)
+        bash scripts/sign-appcast.sh "$zip"
+        (cd "$release_dir" && shasum -a 256 "$(basename "$zip")" appcast.xml > SHA256SUMS.txt)
         printf 'Notarized release: %s\n' "$zip"
         ;;
     *) printf 'Usage: %s prepare|finish\n' "$0" >&2; exit 2 ;;

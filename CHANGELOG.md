@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 — 2026-12-29
+
+- Add signed Sparkle updates from GitHub Releases. Daily checks are on by default and installation requires confirmation.
+- Use the Option-arrow icon in the menu bar and a layered coral app icon with six optional Finder colors.
+- Show version-specific permission guidance, including per-app access on macOS 27.3.
+- Remove the menu bar hover tooltip.
+
 ## 1.2.1 — 2026-10-12
 
 - Include full-screen windows on nonzero WindowServer layers in discovery and cache validation, fixing desktop → full-screen switching for apps that use these layers.

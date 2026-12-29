@@ -7,31 +7,41 @@ For example, if you have multiple Word documents open in separate windows, you c
 ## Requirements
 
 - macOS 13 or later.
-- Accessibility permission to control application windows.
-- Xcode or Command Line Tools with Swift 6.2 or later to build from source.
+- Permission to control the apps whose windows you want to switch.
+- Xcode 26 or later with Swift 6.2 and Icon Composer to build the app bundle. The standalone Command Line Tools can still run the Swift tests.
 
-There are no third-party package dependencies. GitHub releases provide a universal app for Apple Silicon and Intel Macs. Runtime behavior has been tested on Apple Silicon; Intel execution has not been verified. The default source build targets the architecture of the Mac running the build.
+The packaged app uses [Sparkle](https://sparkle-project.org/) for in-app updates. The build script fetches its pinned binary distribution and checks its SHA-256. GitHub releases provide a universal app for Apple Silicon and Intel Macs. Runtime behavior has been tested on Apple Silicon. Intel execution has not been verified. The default source build targets the architecture of the Mac running the build.
 
 ## Download and install
 
 Download the universal ZIP from the [latest GitHub release](https://github.com/TakeruF/inapp-alt-tab/releases/latest), extract it, and move **InApp Alt Tab.app** to your Applications folder.
 
 1. Launch **InApp Alt Tab.app**.
-2. Use the Accessibility settings button in the setup window.
-3. In **System Settings → Privacy & Security → Accessibility**, enable **InApp Alt Tab**. If the app is missing, use the **+** button to add it.
-4. Open multiple windows in the same application and press **Option + Tab**.
+2. Click the permission button in the setup window. You can also open **System Settings → Privacy & Security** and choose the pane for your macOS version below.
+3. Select **InApp Alt Tab**. If it is missing, use **+** to add it. On macOS 27.3 or later, if prompted, click **Choose Apps** and allow only the apps whose windows you want to switch.
+4. Open two windows in an allowed app and press **Option + Tab**.
 
-Starting with 1.1.1, release builds use Developer ID Application signing and Apple notarization. macOS may ask you to confirm the first launch. Accessibility permission is still required to switch windows.
+| macOS | Privacy & Security pane |
+| --- | --- |
+| 27.3 and later | System & App Protection Override |
+| 27.0 through 27.2.x | Device Control and Data Access |
+| 13 through 26.x | Accessibility |
 
-Older releases and default local source builds are ad hoc signed without notarization. macOS may require approval for those copies under **System Settings → Privacy & Security**. When upgrading from an ad hoc build, you may need to remove the old Accessibility entry and grant permission to the signed copy.
+You do not need Full Disk Access. [Apple's guide to choosing specific apps](https://support.apple.com/en-us/149699) explains how to review or change the allowed apps. [Existing permissions carry over](https://developer.apple.com/news/?id=oqng0zjk) when upgrading macOS to 27.3.
 
-Each release includes `SHA256SUMS.txt` to verify the downloaded ZIP:
+Starting with 1.1.1, release builds use Developer ID Application signing and Apple notarization. macOS may ask you to confirm the first launch. Window control still requires your permission.
+
+Older releases and default local source builds are ad hoc signed without notarization. macOS may require approval for those copies under **System Settings → Privacy & Security**. When upgrading from an ad hoc build, you may need to remove the old permission entry and grant permission to the signed copy.
+
+To verify the download, put the ZIP and `SHA256SUMS.txt` in the same folder. For version 1.3.0 and later, include `appcast.xml` from the same release. Run the following command in that folder.
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-Run the command in the folder containing both downloaded files.
+## In-app updates
+
+Starting with version 1.3.0, packaged builds check GitHub Releases daily. Choose **Check for Updates…** in the menu bar for a manual check. Uncheck **Automatically Check for Updates** to turn off scheduled checks. Installation requires confirmation. Versions through 1.2.1 need a manual upgrade.
 
 ## Build from source
 
@@ -44,13 +54,13 @@ bash scripts/build-app.sh
 
 The app is created at `dist/InApp Alt Tab.app`. Follow the installation and permission steps above.
 
-You can also launch a development build directly:
+Launch the packaged app with the following command.
 
 ```sh
 open "dist/InApp Alt Tab.app"
 ```
 
-Closing the setup window leaves the app running in the menu bar.
+Closing the setup window leaves the app running in the menu bar. For development without the packaged icons or updater, run `swift run InAppAltTab`.
 
 Source builds use a local ad hoc signature by default. To choose a different output directory, pass its path to the build script:
 
@@ -66,6 +76,10 @@ bash scripts/build-app.sh --universal
 
 ## Signed and notarized releases
 
+Sparkle signs both the update archive and the appcast. Use the signing key stored under the Keychain account `dev.takeruf.inapp-alt-tab` matching `SUPublicEDKey`. The release script verifies both signatures. Keep a secure backup of the key. Never commit it.
+
+Publish `appcast.xml`, the exact notarized ZIP, and `SHA256SUMS.txt` together on the latest stable GitHub release tagged `v<version>`. Attach all three to a draft before publishing. The client reads `releases/latest/download/appcast.xml`. The feed points to the versioned ZIP and relies on an increasing numeric `CFBundleVersion`.
+
 Release signing requires a **Developer ID Application** certificate and its private key in your local Keychain. List usable identities with `security find-identity -v -p codesigning`.
 
 ```sh
@@ -74,7 +88,7 @@ bash scripts/release.sh prepare
 bash scripts/release.sh finish
 ```
 
-`prepare` runs the tests, builds both architectures, enables Hardened Runtime, signs with a secure timestamp, and submits to Apple using the developer account already configured in Xcode. `finish` exports the notarized app, validates its attached ticket and Gatekeeper acceptance, and creates `dist/<version>/InApp-Alt-Tab-<version>-universal.zip` and `SHA256SUMS.txt`. If Apple is still processing, rerun `finish` later. Keep the submitted archive until completion; `prepare` refuses to overwrite it.
+`prepare` runs the tests, builds both architectures, enables Hardened Runtime, signs with a secure timestamp, and submits to Apple using the developer account already configured in Xcode. `finish` exports the notarized app, validates its attached ticket and Gatekeeper acceptance, and creates `dist/<version>/InApp-Alt-Tab-<version>-universal.zip`, `appcast.xml`, and `SHA256SUMS.txt`. If Apple is still processing, rerun `finish` later. Keep the submitted archive until completion; `prepare` refuses to overwrite it.
 
 For `notarytool` instead of Xcode account authentication, securely save credentials with `xcrun notarytool store-credentials`, then set `NOTARY_KEYCHAIN_PROFILE` to that profile's name for both commands. Passwords and API keys must stay out of the repository and command history. The notarytool path retains Apple's submission status and log in the release directory.
 
@@ -117,8 +131,16 @@ The window order stays stable while Option is held, even if raising a window cha
 - Full-screen windows and windows on other Spaces are included. Selecting one moves to its Space without leaving full-screen mode.
 - Switching is suspended while the focused window has a modal dialog or an attached sheet.
 - Command + Tab continues to work as usual.
-- The menu bar provides pause/resume, setup, launch at login, and quit controls.
+- The menu bar provides pause/resume, help and settings, launch at login, and quit controls.
 - Launch at login is off by default. Install the app in your Applications folder before enabling it.
+
+## App icon
+
+Open **Help & Settings** from the menu bar and select one of the seven icons. The menu bar keeps the same monochrome Option-arrow symbol on light and dark backgrounds.
+
+**Coral (Default)** uses the layered Icon Composer icon. On macOS 26 and later, choose Default, Dark, Clear, or Tinted under **System Settings → Appearance**. Older systems use the bundled fallback.
+
+The other six colors use Finder custom icons on the current copy of the app. They require a writable copy and use a fixed image. Selecting Coral again removes the override and restores system styling. Replacing the app during an update can reset the custom color. The app leaves an existing custom icon from Finder alone.
 
 ## Compatibility and limitations
 
@@ -130,9 +152,9 @@ Discovery of windows omitted from an application's current-Space Accessibility l
 
 ## Privacy and permissions
 
-Accessibility permission is used to enumerate and focus windows and observe Option-key release events. The app registers only its two shortcuts and observes modifier changes; it does not collect or save typed text or document contents.
+The app uses the Accessibility API to enumerate and focus windows. It registers only its two shortcuts and observes modifier changes to detect Option-key releases. It does not collect or save typed text or document contents.
 
-There are no previews, screenshots, screen recording, or network requests. Screen Recording permission is not needed. Local preferences store pause state and whether setup has been shown. Operational errors may be recorded in the macOS system log without window titles or document contents.
+Window switching runs locally without screenshots or Screen Recording permission. Update checks contact GitHub for release metadata and a signed appcast. Sparkle system profiling is disabled. Local preferences store update settings, pause state, whether setup has been shown, and the selected custom icon color and its modification date. Operational errors may be recorded in the macOS system log without window titles or document contents.
 
 WindowServer metadata is used only to match window IDs and process IDs for cross-Space discovery. All stacking layers are included because full-screen windows can use nonzero layers; Accessibility roles and subroles determine which windows are eligible. Window images are not captured; window titles are not used or stored.
 
@@ -140,7 +162,7 @@ WindowServer metadata is used only to match window IDs and process IDs for cross
 
 **Option + Tab is unavailable:** Quit or reconfigure any other app that uses the same shortcut, such as AltTab. Then restart InApp Alt Tab or toggle its enable menu item off and on. Registration errors appear in the menu and setup window.
 
-**Windows do not switch:** Check Accessibility permission and confirm that the frontmost app has at least two normal windows. Close any modal dialog or sheet before trying again.
+**Windows do not switch:** Check the [permission for your macOS version](#download-and-install). On macOS 27.3 or later, check that the specific app you are using is allowed. A positive `--check-permission` result does not verify access to every app. Confirm that the frontmost app has at least two normal windows. Close any modal dialog or sheet before trying again.
 
 **Launch at login fails:** Move the app into your Applications folder. Check the relevant approval under **System Settings → General → Login Items** if macOS requests it.
 
@@ -187,6 +209,8 @@ To inspect packaged translations without changing saved language settings:
 
 Replace `ko` with `en`, `ja`, `zh-Hans`, or `zh-Hant`. The report includes the selected language, resource bundle path, and translated strings. For a temporary setup preview, launch the app with `--show-setup` and the same language argument after quitting any running copy.
 
+For 1.3.0, all 20 tests passed. On Apple Silicon, an isolated copy of the updater detected a signed test feed and rejected a modified copy. Daily checks started enabled, and a manual change persisted across launches. The extracted universal ZIP passed signature, notarization and Gatekeeper checks. The first public upgrade through Sparkle will require a newer release.
+
 ## Implementation
 
 The app uses Swift, AppKit, ApplicationServices, Carbon, and ServiceManagement. Global shortcuts are registered with Carbon. Accessibility windows are enumerated for the frontmost process and raised with `AXRaise`, followed by writable focus attributes. The frontmost process is checked again before acting.
@@ -195,11 +219,13 @@ For windows outside the current Space, WindowServer IDs are matched to Accessibi
 
 `WindowCycle` contains the window-order logic and its tests. `AppLocalization` contains native localized string resources and language-selection tests. The executable target contains shortcut handling, window operations, setup, and menu bar controls. `scripts/build-app.sh` creates and signs the app bundle and includes the license and all localization resources.
 
-The app icon master is `Resources/Icon/AppIcon.png`. Run `bash scripts/build-icon.sh` to regenerate its ICNS file; app builds package it automatically.
+The [Icon Composer source](Resources/Icon/AppIcon.icon) is compiled during packaging. Run `bash scripts/build-icon.sh` to export all seven editable documents. See [icon build notes](Resources/Icon/README.md).
 
 ## Acknowledgments
 
-[AltTab](https://github.com/lwouis/alt-tab-macos) was consulted as a reference for global shortcut registration and Accessibility window operations. InApp Alt Tab is an independent implementation and does not redistribute AltTab source code or dependencies.
+[AltTab](https://github.com/lwouis/alt-tab-macos) was consulted as a reference for global shortcut registration and Accessibility window operations. InApp Alt Tab is an independent implementation.
+
+Packaged builds include [Sparkle](https://github.com/sparkle-project/Sparkle) for in-app updates. Its license is included in `Contents/Resources/Sparkle-LICENSE.txt`.
 
 ## License
 
